@@ -1,16 +1,20 @@
 import { buildRouteRequest, parseRouteResponse, type Route, type RouteRequest } from './core/valhalla-core';
+import { createFallback } from './core/server-fallback';
 
 /**
- * Valhalla routing server. Defaults to the free public server run by FOSSGIS
- * (fair use, rate limited, no uptime promise): fine for testing on our own
- * phones. Switch to our own server before sharing the app by setting
- * EXPO_PUBLIC_VALHALLA_URL. See docs/ROUTING.md.
+ * Valhalla routing servers, tried in order. Ours (EXPO_PUBLIC_VALHALLA_URL) first when
+ * set, then the free public one run by FOSSGIS (fair use, rate limited, no uptime
+ * promise), so routes still work when our own server is off. See docs/ROUTING.md.
  */
-export const VALHALLA_URL = process.env.EXPO_PUBLIC_VALHALLA_URL || 'https://valhalla1.openstreetmap.de';
+const PUBLIC_URL = 'https://valhalla1.openstreetmap.de';
+const OWN_URL = process.env.EXPO_PUBLIC_VALHALLA_URL?.replace(/\/+$/, '');
+const withFallback = createFallback(OWN_URL ? [OWN_URL, PUBLIC_URL] : [PUBLIC_URL]);
 
 // Valhalla's README asks apps using the public server to identify themselves with this header.
 const CLIENT_ID = 'JalanJer';
 const TIMEOUT_MS = 10_000;
+// Give up on our own server sooner: there's a backup.
+const OWN_TIMEOUT_MS = 5_000;
 
 export class RouteError extends Error {
   constructor(
@@ -22,19 +26,29 @@ export class RouteError extends Error {
 }
 
 /** Fetches the main route plus alternates. Pass the AbortSignal so a newer request cancels this one. */
-export async function fetchRoutes(request: RouteRequest, signal: AbortSignal): Promise<Route[]> {
+export function fetchRoutes(request: RouteRequest, signal: AbortSignal): Promise<Route[]> {
+  return withFallback(
+    (server) => fetchFrom(server, request, signal),
+    () => signal.aborted,
+  );
+}
+
+async function fetchFrom(server: string, request: RouteRequest, signal: AbortSignal): Promise<Route[]> {
   // Plain timer instead of AbortSignal.any/timeout, which React Native may lack.
   const controller = new AbortController();
   let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, TIMEOUT_MS);
+  const timer = setTimeout(
+    () => {
+      timedOut = true;
+      controller.abort();
+    },
+    server === PUBLIC_URL ? TIMEOUT_MS : OWN_TIMEOUT_MS,
+  );
   const onAbort = () => controller.abort();
   signal.addEventListener('abort', onAbort);
 
   try {
-    const response = await fetch(`${VALHALLA_URL.replace(/\/+$/, '')}/route`, {
+    const response = await fetch(`${server}/route`, {
       method: 'POST',
       signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Client-Id': CLIENT_ID },

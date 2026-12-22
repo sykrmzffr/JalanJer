@@ -45,7 +45,8 @@ confirm that on an official page.
 
 **To switch servers** (no code change): set `EXPO_PUBLIC_VALHALLA_URL`, in `.env` on your PC
 and as a GitHub repository variable for the cloud builds. Same steps as for search
-(`docs/SEARCH.md`).
+(`docs/SEARCH.md`). The public server stays as the backup when ours doesn't
+answer. Our server's setup: `docs/SERVER_LAPTOP.md`.
 
 ## Things that are guesses until tested on a phone
 

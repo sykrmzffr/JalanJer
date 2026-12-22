@@ -70,6 +70,7 @@ Android `.apk` builds run on a free Linux runner (`.github/workflows/android-bui
 
 Search uses Photon, routing uses Valhalla. Both default to free public servers for testing
 (`EXPO_PUBLIC_PHOTON_URL` / `EXPO_PUBLIC_VALHALLA_URL` switch them; see `docs/SEARCH.md`, `docs/ROUTING.md`).
-Self-hosting plan: `docs/SERVER_SETUP.md`. Turn-by-turn research: `docs/NAVIGATION_PLAN.md`.
+Self-hosting: `docs/SERVER_LAPTOP.md` (the owner's Ubuntu laptop; routing falls back to the public server),
+older Oracle plan: `docs/SERVER_SETUP.md`. Turn-by-turn research: `docs/NAVIGATION_PLAN.md`.
 Milestone 4 (turn-by-turn) waits for the iPhone speed checks in GitHub issue #4.
 Never invent data (toll prices, speed limits): use sourced data or leave the feature out.
